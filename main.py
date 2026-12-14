@@ -1,17 +1,14 @@
-
 from fastapi import FastAPI
 from pydantic import BaseModel, EmailStr
 import mysql.connector
 
 app = FastAPI()
 
-# Pydantic Model
 class StudentCreate(BaseModel):
     name: str
     email: EmailStr
     course: str
 
-# Database Connection
 def get_connection():
     return mysql.connector.connect(
         host="localhost",
@@ -108,3 +105,31 @@ def update_student(id: int, student: StudentCreate):
     connection.close()
 
     return {"message": "Student updated successfully"}
+@app.delete("/students/{id}")
+
+def delete_student(id: int):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT * FROM students WHERE id = %s",
+        (id,)
+    )
+
+    result = cursor.fetchone()
+
+    if result is None:
+        cursor.close()
+        connection.close()
+        return {"error": "Student not found"}
+
+    query = "DELETE FROM students WHERE id = %s"
+
+    cursor.execute(query, (id,))
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {"message": "Student deleted successfully"}
